@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "research_question": {
+      "type": "string",
+      "minLength": 1
+    },
+    "base_boolean_query": {
+      "type": "string",
+      "minLength": 1
+    },
+    "anchor": {
+      "type": "string",
+      "minLength": 1
+    },
+    "quote": {
+      "type": "string",
+      "minLength": 1
+    },
+    "topic_terms": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "exclusion_terms": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 0
+    },
+    "inclusion_criteria": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "exclusion_criteria": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 0
+    },
+    "db_dialect_queries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source_db": {
+            "type": "string",
+            "minLength": 1
+          },
+          "dialect_query": {
+            "type": "string",
+            "minLength": 1
+          },
+          "pagination_or_quota_limit": {
+            "type": "string",
+            "minLength": 1
+          },
+          "boolean_equivalence_note": {
+            "type": "string",
+            "minLength": 1
+          },
+          "anchor": {
+            "type": "string",
+            "minLength": 1
+          },
+          "quote": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mapped_fields": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "synonyms_expanded": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 0
+          }
+        },
+        "required": [
+          "source_db",
+          "dialect_query",
+          "pagination_or_quota_limit",
+          "boolean_equivalence_note",
+          "anchor",
+          "quote",
+          "mapped_fields",
+          "synonyms_expanded"
+        ]
+      },
+      "minItems": 1
+    },
+    "dedup_merge_policy": {
+      "type": "object",
+      "properties": {
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 6
+        },
+        "source_priority_order": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "preserve_field_conflicts": {
+          "const": true,
+          "type": "boolean"
+        },
+        "collision_arbitration": {
+          "const": true,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "keys",
+        "source_priority_order",
+        "preserve_field_conflicts",
+        "collision_arbitration"
+      ]
+    },
+    "separate_publication_and_index_dates": {
+      "const": true,
+      "type": "boolean"
+    },
+    "fault_retry_policy": {
+      "type": [
+        "object",
+        "string"
+      ]
+    }
+  },
+  "required": [
+    "research_question",
+    "base_boolean_query",
+    "anchor",
+    "quote",
+    "topic_terms",
+    "exclusion_terms",
+    "inclusion_criteria",
+    "exclusion_criteria",
+    "db_dialect_queries",
+    "dedup_merge_policy",
+    "separate_publication_and_index_dates",
+    "fault_retry_policy"
+  ]
+}

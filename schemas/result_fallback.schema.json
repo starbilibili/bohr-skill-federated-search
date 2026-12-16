@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "counts": {
+      "type": "object",
+      "required": [
+        "total_raw_candidates",
+        "total_canonical_works"
+      ]
+    }
+  },
+  "type": "object",
+  "properties": {
+    "case_id": {
+      "type": [
+        "string",
+        "integer"
+      ]
+    },
+    "status": {
+      "enum": [
+        "complete",
+        "partial"
+      ]
+    },
+    "conservation_summary": {
+      "$ref": "#/$defs/counts"
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "minItems": 0
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "minItems": 0
+    },
+    "uncertainty": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "change_records": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 0
+    }
+  },
+  "required": [
+    "case_id",
+    "status",
+    "conservation_summary",
+    "claims",
+    "sources",
+    "uncertainty",
+    "change_records"
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "message": {
+    "items": [
+      {
+        "raw_record_id": "R01",
+        "DOI": "10.9999/demo.1",
+        "title": [
+          "CRISPR off-target mapping in human stem cells"
+        ],
+        "status": "published",
+        "author": [
+          {
+            "family": "Wang",
+            "given": "Li"
+          }
+        ],
+        "container-title": [
+          "Synthetic Methods"
+        ],
+        "published-print": {
+          "date-parts": [
+            [
+              2024,
+              2,
+              1
+            ]
+          ]
+        },
+        "indexed": {
+          "date-time": "2025-11-10"
+        },
+        "reference": [
+          {
+            "DOI": "10.9999/demo.5"
+          }
+        ]
+      },
+      {
+        "raw_record_id": "R02",
+        "DOI": "10.9999/demo.2",
+        "title": [
+          "Human stem cell CRISPR off-target atlas"
+        ],
+        "status": "published",
+        "author": [
+          {
+            "family": "Wang",
+            "given": "Li"
+          }
+        ],
+        "container-title": [
+          "Synthetic Methods"
+        ],
+        "published-print": {
+          "date-parts": [
+            [
+              2024,
+              2,
+              2
+            ]
+          ]
+        },
+        "indexed": {
+          "date-time": "2025-11-10"
+        },
+        "relation": {
+          "has-preprint": [
+            {
+              "id": "arXiv:2406.11223v1"
+            }
+          ]
+        }
+      },
+      {
+        "raw_record_id": "R03",
+        "DOI": "10.9999/demo.3",
+        "title": [
+          "CRISPR off-target human stem cell study withdrawn"
+        ],
+        "status": "published",
+        "author": [
+          {
+            "family": "Wang",
+            "given": "Li"
+          }
+        ],
+        "container-title": [
+          "Synthetic Methods"
+        ],
+        "published-print": {
+          "date-parts": [
+            [
+              2024,
+              2,
+              3
+            ]
+          ]
+        },
+        "indexed": {
+          "date-time": "2025-11-10"
+        },
+        "update-to": [
+          {
+            "type": "retraction"
+          }
+        ]
+      }
+    ]
+  }
+}

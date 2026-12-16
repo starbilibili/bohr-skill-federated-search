@@ -1,0 +1,45 @@
+{
+  "resultList": {
+    "result": [
+      {
+        "raw_record_id": "R04",
+        "title": "CRISPR off-target mapping in human stem cells",
+        "doi": "10.9999/demo.1",
+        "pmid": "4019284",
+        "pmcid": "PMC4041",
+        "authorString": "Li Wang",
+        "pubYear": 2024,
+        "firstIndexDate": "2025-11-10",
+        "citedByCount": 3,
+        "status": "success",
+        "abstractText": "Synthetic off-target evidence for human stem cell screening."
+      },
+      {
+        "raw_record_id": "R05",
+        "title": "Human stem cell off-target CRISPR assay",
+        "doi": "10.9999/demo.5",
+        "pmid": "4019288",
+        "pmcid": "PMC4045",
+        "authorString": "Li Wang",
+        "pubYear": 2025,
+        "firstIndexDate": "2025-11-10",
+        "citedByCount": 7,
+        "status": "success",
+        "abstractText": "Synthetic off-target evidence for human stem cell screening."
+      },
+      {
+        "raw_record_id": "R06",
+        "title": "Human stem cell CRISPR off-target atlas",
+        "doi": "10.9999/demo.2",
+        "pmid": "4019285",
+        "pmcid": "PMC4042",
+        "authorString": "Li Wang",
+        "pubYear": 2025,
+        "firstIndexDate": "2025-11-10",
+        "citedByCount": 4,
+        "status": "success",
+        "abstractText": "Synthetic off-target evidence for human stem cell screening."
+      }
+    ]
+  }
+}

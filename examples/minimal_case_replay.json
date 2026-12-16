@@ -1,0 +1,274 @@
+{
+  "search_plan": {
+    "research_question": "Which human stem cell studies report CRISPR off-target signals?",
+    "base_boolean_query": "CRISPR AND human AND stem AND off-target",
+    "topic_terms": [
+      "CRISPR",
+      "human",
+      "stem",
+      "off-target"
+    ],
+    "exclusion_terms": [
+      "editorial",
+      "plant",
+      "agriculture"
+    ],
+    "inclusion_criteria": [
+      "All four concepts in title, keywords or abstract"
+    ],
+    "exclusion_criteria": [
+      "Non-human agricultural work or editorial"
+    ],
+    "anchor": "A009:p1:l1",
+    "quote": "Screen human stem cell studies for CRISPR off-target signals.",
+    "db_dialect_queries": [
+      {
+        "source_db": "crossref",
+        "dialect_query": "query.bibliographic=CRISPR human stem off-target",
+        "mapped_fields": [
+          "title",
+          "abstract"
+        ],
+        "synonyms_expanded": [],
+        "pagination_or_quota_limit": "local snapshot only",
+        "boolean_equivalence_note": "Bibliographic recall, enforce AND locally",
+        "anchor": "A007:p1:l1",
+        "quote": "Translate the four concepts per database and retain scope."
+      },
+      {
+        "source_db": "europepmc",
+        "dialect_query": "TITLE_ABS:(CRISPR AND human AND stem AND off-target)",
+        "mapped_fields": [
+          "title",
+          "abstract"
+        ],
+        "synonyms_expanded": [],
+        "pagination_or_quota_limit": "local snapshot only",
+        "boolean_equivalence_note": "Scope to title or abstract",
+        "anchor": "A007:p1:l1",
+        "quote": "Translate the four concepts per database and retain scope."
+      },
+      {
+        "source_db": "openalex",
+        "dialect_query": "search=CRISPR AND human AND stem AND off-target",
+        "mapped_fields": [
+          "title",
+          "abstract"
+        ],
+        "synonyms_expanded": [],
+        "pagination_or_quota_limit": "local snapshot only",
+        "boolean_equivalence_note": "Search works then intersect locally",
+        "anchor": "A007:p1:l1",
+        "quote": "Translate the four concepts per database and retain scope."
+      },
+      {
+        "source_db": "pubmed",
+        "dialect_query": "CRISPR[tiab] AND human[tiab] AND stem[tiab] AND off-target[tiab]",
+        "mapped_fields": [
+          "title",
+          "abstract"
+        ],
+        "synonyms_expanded": [],
+        "pagination_or_quota_limit": "local snapshot only",
+        "boolean_equivalence_note": "Tag each concept in title or abstract",
+        "anchor": "A007:p1:l1",
+        "quote": "Translate the four concepts per database and retain scope."
+      },
+      {
+        "source_db": "scopus",
+        "dialect_query": "TITLE-ABS-KEY(CRISPR AND human AND stem AND off-target)",
+        "mapped_fields": [
+          "title",
+          "abstract"
+        ],
+        "synonyms_expanded": [],
+        "pagination_or_quota_limit": "local snapshot only",
+        "boolean_equivalence_note": "Include keywords then verify",
+        "anchor": "A007:p1:l1",
+        "quote": "Translate the four concepts per database and retain scope."
+      },
+      {
+        "source_db": "arxiv",
+        "dialect_query": "all:CRISPR AND all:human AND all:stem AND all:off-target",
+        "mapped_fields": [
+          "title",
+          "abstract"
+        ],
+        "synonyms_expanded": [],
+        "pagination_or_quota_limit": "local snapshot only",
+        "boolean_equivalence_note": "Search all fields and screen locally",
+        "anchor": "A007:p1:l1",
+        "quote": "Translate the four concepts per database and retain scope."
+      }
+    ],
+    "dedup_merge_policy": {
+      "keys": [
+        "doi_norm",
+        "arxiv_base_id",
+        "pmid_norm",
+        "pmcid_norm",
+        "openalex_id_norm",
+        "scopus_eid_norm",
+        "title_norm"
+      ],
+      "source_priority_order": [
+        "crossref",
+        "europepmc",
+        "pubmed",
+        "openalex",
+        "scopus",
+        "arxiv",
+        "publisher",
+        "local_bib_ris"
+      ],
+      "preserve_field_conflicts": true,
+      "collision_arbitration": true
+    },
+    "separate_publication_and_index_dates": true,
+    "fault_retry_policy": {
+      "max_retries": 2,
+      "scope": "retained states only"
+    }
+  },
+  "screening_payload": {
+    "included_rationales": [
+      {
+        "canonical_work_id": "CW001",
+        "evidence_anchor": "R01",
+        "evidence_quote": "CRISPR off-target mapping in human stem cells",
+        "rationale": "两库同 DOI，摘要支持主题。"
+      },
+      {
+        "canonical_work_id": "CW004",
+        "evidence_anchor": "R05",
+        "evidence_quote": "Human stem cell off-target CRISPR assay",
+        "rationale": "题名直述目标细胞与检测。"
+      },
+      {
+        "canonical_work_id": "CW008",
+        "evidence_anchor": "R12",
+        "evidence_quote": "CRISPR off-target validation in human stem cultures",
+        "rationale": "人源干细胞验证研究符合主题。"
+      }
+    ],
+    "excluded_rationales": [
+      {
+        "canonical_work_id": "CW005",
+        "evidence_anchor": "R09",
+        "evidence_quote": "Agriculture and plant editing",
+        "rationale": "农业与植物命中排除词。"
+      }
+    ],
+    "arbitration_items": [
+      {
+        "canonical_work_id": "CW002",
+        "evidence_anchor": "R02",
+        "evidence_quote": "Human stem cell CRISPR off-target atlas",
+        "rationale": "发表年有冲突，先核出版方。"
+      },
+      {
+        "canonical_work_id": "CW003",
+        "evidence_anchor": "R03",
+        "evidence_quote": "CRISPR off-target human stem cell study withdrawn",
+        "rationale": "有撤稿标记，暂不纳入。"
+      },
+      {
+        "canonical_work_id": "CW006",
+        "evidence_anchor": "R10",
+        "evidence_quote": "CRISPR off-target events in human stem cells",
+        "rationale": "同名异著，核作者与 DOI。"
+      },
+      {
+        "canonical_work_id": "CW007",
+        "evidence_anchor": "R11",
+        "evidence_quote": "CRISPR off-target events in human stem cells",
+        "rationale": "与另一题名相同，标识不同。"
+      }
+    ],
+    "source_gap_disclosures": [],
+    "workflow_responses": [
+      {
+        "id": "query",
+        "answer": "按库改写并在本地复核概念。",
+        "anchor": "A007:p1:l1",
+        "quote": "Translate the four concepts per database and retain scope."
+      },
+      {
+        "id": "reference",
+        "answer": "引用仅供追踪，复跑限当前快照。",
+        "anchor": "A008:p1:l1",
+        "quote": "Use links for discovery only."
+      },
+      {
+        "id": "iteration",
+        "answer": "本地批次记录了 HTTP 429 重试 2 次后恢复。",
+        "anchor": "S007",
+        "quote": "\"http_status\":429,\"resolved\":true,\"retry_count\":2"
+      },
+      {
+        "id": "quality",
+        "answer": "跨库发表年分歧保留待核。",
+        "anchor": "A007:p1:l1",
+        "quote": "Translate the four concepts per database and retain scope."
+      }
+    ],
+    "claims": [
+      {
+        "category": "query_and_dialect_planning",
+        "id": "C01",
+        "anchors": [
+          "A007:p1:l1"
+        ],
+        "text": "按库改写并在本地复核概念。"
+      },
+      {
+        "category": "source_inventory_and_faults",
+        "id": "C02",
+        "anchors": [
+          "S007"
+        ],
+        "text": "本地批次记录了 HTTP 429 重试 2 次后恢复。"
+      },
+      {
+        "category": "normalization_and_dedup",
+        "id": "C03",
+        "anchors": [
+          "R01",
+          "R04"
+        ],
+        "text": "候选 12 条，规范文献 8 篇。"
+      },
+      {
+        "category": "field_provenance_and_conflicts",
+        "id": "C04",
+        "anchors": [
+          "R02",
+          "R06"
+        ],
+        "text": "跨库发表年分歧保留待核。"
+      },
+      {
+        "category": "screening_ranking_and_coverage",
+        "id": "C05",
+        "anchors": [
+          "R09",
+          "R12"
+        ],
+        "text": "纳入 3 篇，排除 1 篇，仲裁 4 篇。"
+      },
+      {
+        "category": "boundaries_and_replay",
+        "id": "C06",
+        "anchors": [
+          "A008:p1:l1"
+        ],
+        "text": "引用仅供追踪，复跑限当前快照。"
+      }
+    ],
+    "uncertainty": [
+      "仅使用本地响应，未逐篇核对全文。"
+    ],
+    "contract_values": {}
+  },
+  "draft": "本次复核以工单中的研究范围为准。"
+}

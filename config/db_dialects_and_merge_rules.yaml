@@ -1,0 +1,89 @@
+{
+  "dialects": {
+    "crossref": "query.bibliographic|query.title",
+    "europepmc": "TITLE_ABS:|TITLE:|ABSTRACT:",
+    "openalex": "search=|filter=|title.search:",
+    "pubmed": "[tiab]|[Title/Abstract]|[MeSH Terms]",
+    "scopus": "TITLE-ABS-KEY(|TITLE(",
+    "arxiv": "all:|ti:|abs:",
+    "local_bib_ris": "local|title|abstract",
+    "publisher": "title|abstract|query"
+  },
+  "fields": [
+    "title",
+    "authors",
+    "doi",
+    "pmid",
+    "pmcid",
+    "arxiv_id",
+    "openalex_id",
+    "scopus_eid",
+    "journal",
+    "volume",
+    "issue",
+    "pages",
+    "published_date",
+    "published_year",
+    "indexed_date",
+    "doc_type",
+    "abstract",
+    "citation_count",
+    "retraction_status",
+    "is_open_access",
+    "keywords"
+  ],
+  "missing": [
+    "doi",
+    "pmid",
+    "arxiv_id",
+    "published_date",
+    "indexed_date",
+    "abstract",
+    "journal",
+    "authors"
+  ],
+  "clocks": {
+    "published_date": [
+      "published-print",
+      "published-online",
+      "issued",
+      "firstPublicationDate",
+      "publication_date"
+    ],
+    "indexed_date": [
+      "indexed",
+      "created",
+      "deposited",
+      "firstIndexDate",
+      "updated_date"
+    ]
+  },
+  "keys": [
+    "doi_norm",
+    "arxiv_base_id",
+    "pmid_norm",
+    "pmcid_norm",
+    "openalex_id_norm",
+    "scopus_eid_norm",
+    "title_norm"
+  ],
+  "priority": [
+    "crossref",
+    "europepmc",
+    "pubmed",
+    "openalex",
+    "scopus",
+    "arxiv",
+    "publisher",
+    "local_bib_ris"
+  ],
+  "jaccard": 0.9,
+  "year_gap": 2,
+  "weights": {
+    "topic": 80,
+    "sources": 15,
+    "graph": 5
+  },
+  "doi": "10\\.\\d{4,}/[^\\s\"<>]+",
+  "arxiv": "(\\d{4}\\.\\d{4,5}|[a-z-]+(?:\\.[a-z-]+)?/\\d{7})(?:v(\\d+))?"
+}

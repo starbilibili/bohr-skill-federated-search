@@ -1,0 +1,202 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "included_rationales": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "canonical_work_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence_anchor": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence_quote": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "canonical_work_id",
+          "rationale",
+          "evidence_anchor",
+          "evidence_quote"
+        ]
+      },
+      "minItems": 0
+    },
+    "excluded_rationales": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "canonical_work_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence_anchor": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence_quote": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "canonical_work_id",
+          "rationale",
+          "evidence_anchor",
+          "evidence_quote"
+        ]
+      },
+      "minItems": 0
+    },
+    "arbitration_items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "canonical_work_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence_anchor": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence_quote": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "canonical_work_id",
+          "rationale",
+          "evidence_anchor",
+          "evidence_quote"
+        ]
+      },
+      "minItems": 0
+    },
+    "source_gap_disclosures": {
+      "type": "array",
+      "items": {
+        "type": [
+          "object",
+          "string"
+        ]
+      },
+      "minItems": 0
+    },
+    "workflow_responses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "answer": {
+            "type": "string",
+            "minLength": 1
+          },
+          "anchor": {
+            "type": "string",
+            "minLength": 1
+          },
+          "quote": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "answer",
+          "anchor",
+          "quote"
+        ]
+      },
+      "minItems": 0
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "category": {
+            "enum": [
+              "query_and_dialect_planning",
+              "source_inventory_and_faults",
+              "normalization_and_dedup",
+              "field_provenance_and_conflicts",
+              "screening_ranking_and_coverage",
+              "boundaries_and_replay"
+            ]
+          },
+          "anchors": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "category",
+          "anchors"
+        ]
+      },
+      "minItems": 6
+    },
+    "uncertainty": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "contract_values": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "included_rationales",
+    "excluded_rationales",
+    "arbitration_items",
+    "source_gap_disclosures",
+    "workflow_responses",
+    "claims",
+    "uncertainty",
+    "contract_values"
+  ]
+}

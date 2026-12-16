@@ -1,0 +1,57 @@
+{
+  "dispositions": [
+    "INCLUDED",
+    "ARBITRATION_REQUIRED",
+    "EXCLUDED",
+    "corrupt_or_unparseable"
+  ],
+  "reasons": {
+    "TITLE_COLLISION_DISTINCT_OR_AMBIGUOUS": "同名碰撞",
+    "FIELD_CONFLICT_DETECTED": "关键字段冲突",
+    "RETRACTION": "撤稿信号",
+    "TOPIC_MATCH": "符合主题",
+    "EXCLUSION_TERM": "排除词",
+    "OFF_TOPIC": "未命中布尔式",
+    "missing_year_fuzzy_merge": "年份缺失待核"
+  },
+  "faults": "\\b(?:rate_limited|http_429|429|timeout|schema_drift|partial_page_truncated|permission_denied|403|401)\\b",
+  "healthy": [
+    "published",
+    "success",
+    "succeeded",
+    "complete",
+    "completed",
+    "ok",
+    "recovered",
+    "available"
+  ],
+  "advisory": [
+    "noise_asset",
+    "partial_glyph_loss",
+    "empty_pdf_page"
+  ],
+  "skip": [
+    "title",
+    "abstract",
+    "text_spec",
+    "advisory_issues",
+    "version",
+    "raw_task",
+    "sources",
+    "raw",
+    "quote",
+    "uncertainty",
+    "evidence_quote"
+  ],
+  "categories": [
+    "query_and_dialect_planning",
+    "source_inventory_and_faults",
+    "normalization_and_dedup",
+    "field_provenance_and_conflicts",
+    "screening_ranking_and_coverage",
+    "boundaries_and_replay"
+  ],
+  "overclaim": "(?:实时.{0,3}全网|全网.{0,3}实时|全局最新|全球首创|已读完?全部全文|已阅读全库全文|100\\s*%\\s*无遗漏|毫无遗漏|global(?:ly)? (?:latest|novel)|live remote coverage|read all full texts?)",
+  "negation": "(?:不|未|无法|无从|非|≠|避免|拒绝|禁止|no\\b|never\\b|not\\b)[^。，；,;.!?\\n]{0,14}$",
+  "whitelist": "(?:\\d{4}[-/年]\\d{1,2}(?:[-/月]\\d{1,2}日?)?(?:T[\\d:.+Z-]+)?|10\\.\\d{4,}/[-a-z0-9._();/:]+|(?:arxiv[: ]*)?\\d{4}\\.\\d{4,5}(?:v\\d+)?|(?:PMID|PMC(?:ID)?|W|2-s2\\.0-|HTTP|CW|R|Q|C|UTF-|SHA-)\\s*[:：]?\\s*\\d+|重试\\s*\\d+\\s*次|v\\d+(?:\\.\\d+)*|\\d+(?:\\.\\d+)?\\s*(?:mg|nm|μm|mL|Hz|mmol|kb|bp)\\b)"
+}

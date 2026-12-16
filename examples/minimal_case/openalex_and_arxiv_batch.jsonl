@@ -1,0 +1,3 @@
+﻿{"raw_record_id":"R07","source_db":"openalex","id":"W44000","doi":"10.9999/demo.2","display_name":"Human stem cell CRISPR off-target atlas","abstract_inverted_index":{"verified":[2],"Atlas":[0],"signals":[1]},"publication_year":2024,"referenced_works":["W44001"]}
+{"raw_record_id":"R08","source_db":"arxiv","arxiv_id":"arXiv:2406.11223v2","title":"Human stem cell CRISPR off-target atlas","year":2024}
+{"source_db":"openalex","http_status":429,"retry_count":2,"resolved":true,"status":"recovered"}

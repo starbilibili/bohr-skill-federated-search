@@ -1,0 +1,86 @@
+{
+  "case_id": "synthetic-federation",
+  "research_question": "Which human stem cell studies report CRISPR off-target signals?",
+  "base_boolean_query": "CRISPR AND human AND stem AND off-target",
+  "topic_terms": [
+    "CRISPR",
+    "human",
+    "stem",
+    "off-target"
+  ],
+  "exclusion_terms": [
+    "editorial",
+    "plant",
+    "agriculture"
+  ],
+  "inclusion_criteria": [
+    "All four concepts in title, keywords or abstract"
+  ],
+  "exclusion_criteria": [
+    "Non-human agricultural work or editorial"
+  ],
+  "databases": [
+    "crossref",
+    "europepmc",
+    "pubmed",
+    "openalex",
+    "scopus",
+    "arxiv"
+  ],
+  "workflow_questions": {
+    "query": "How was the query translated?",
+    "reference": "How was citation evidence used?",
+    "iteration": "How was throttling handled?",
+    "quality": "How did you handle conflicts?"
+  },
+  "resources": [
+    {
+      "title": "control only"
+    }
+  ],
+  "datasets": [
+    {
+      "doi": "metadata"
+    }
+  ],
+  "output_contract": {
+    "result_json_schema": {
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$defs": {
+          "core": {
+            "type": "object",
+            "properties": {
+              "case_id": {
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "complete",
+                  "partial"
+                ]
+              },
+              "conservation_summary": {
+                "$ref": "#/$defs/counts"
+              }
+            },
+            "required": [
+              "case_id",
+              "status",
+              "conservation_summary",
+              "claims",
+              "workflow_responses"
+            ]
+          },
+          "counts": {
+            "type": "object",
+            "required": [
+              "total_raw_candidates"
+            ]
+          }
+        },
+        "$ref": "#/$defs/core"
+      }
+    }
+  }
+}
