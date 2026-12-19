@@ -7,6 +7,17 @@ from common import *
 sys.path.insert(0, str(ROOT / "examples"))
 from run_minimal_demo import Demo
 
+ALLOWED_SUFFIXES = {".md", ".py", ".json", ".yaml", ".yml", ".csv", ".bib", ".txt", ".tex"}
+BANNED_SUFFIXES = {".ris", ".jsonl", ".tsv", ".xml", ".log", ".pyc"}
+HARNESS_CORE_FILES = [
+    "__init__.py",
+    "bootstrap_skeleton.py",
+    "bounded_io.py",
+    "common_schema.py",
+    "error_accumulator.py",
+    "skill_runner.py",
+]
+
 
 def estimate(s):
     return sum(2 if ord(x) > 127 else 0 for x in s) + math.ceil(
@@ -25,15 +36,21 @@ def package(root, strict=False, scratch=None):
         "links/cache",
     )
     files = [p for p in paths if p.is_file()]
-    require(len(files) == 35 + int((root / "GITHUB_URL.txt").is_file()), "file count")
+    expected_count = 42 + int((root / "GITHUB_URL.txt").is_file())
+    require(len(files) == expected_count and len(files) <= 50, "file count " + str(len(files)))
+    for name in HARNESS_CORE_FILES:
+        require((root / "scripts/harness_core" / name).is_file(), "missing harness_core " + name)
+    require((root / "scripts/skill_runner.py").is_file(), "missing skill_runner.py")
+
     size = 0
     forbidden = ["/Us" + "ers/", "/ho" + "me/", "C:" + chr(92)]
     for p in files:
+        require(p.suffix.lower() not in BANNED_SUFFIXES, "banned extension " + p.name)
         require(
             p.name == "LICENSE"
             or p == url
-            or p.suffix in (".py", ".md", ".json", ".yaml", ".bib"),
-            "extension",
+            or p.suffix.lower() in ALLOWED_SUFFIXES,
+            "extension " + p.name,
         )
         b = p.read_bytes()
         s = b.decode("utf8")
@@ -43,7 +60,7 @@ def package(root, strict=False, scratch=None):
             and "\0" not in s
             and not any(x in s for x in forbidden)
             and not re.search(
-                r'(?i)(?:api[_-]?key|access[_-]?token|password)\s*[:=]\s*["\x27]?[a-z0-9_-]{10,}|gh[pousr]_[a-zA-Z0-9]{20,}|sk-[a-zA-Z0-9_-]{20,}|-{5}BEGIN .*PRIVATE KEY|[\w.-]+@[\w.-]+\.[a-z]{2,}',
+                r"(?i)(?:api[_-]?key|access[_-]?token|password)\\s*[:=]\\s*[\\x22\\x27]?[a-z0-9_-]{10,}|gh[pousr]_[a-zA-Z0-9]{20,}|sk-[a-zA-Z0-9_-]{20,}|-{5}BEGIN .*PRIVATE KEY|[\\w.-]+@[\\w.-]+\\.[a-z]{2,}",
                 s,
             ),
             "sensitive or invalid " + p.name,
@@ -55,12 +72,23 @@ def package(root, strict=False, scratch=None):
                 str(p), cfile=str(scratch / (p.stem + ".pyc")), doraise=True
             )
     require(size <= 2000000, "size")
-    skill = (root / "SKILL.md").read_text()
-    sub = (root / "SUBMISSION.md").read_text()
+
+    skill = (root / "SKILL.md").read_text("utf8")
+    sub = (root / "SUBMISSION.md").read_text("utf8")
     require(
-        175 <= len(skill.splitlines()) <= 195 and estimate(skill) < 3000,
-        "skill " + str(estimate(skill)),
+        len(skill.encode("utf8")) <= 6800
+        and 80 <= len(skill.splitlines()) <= 200
+        and estimate(skill) < 3200,
+        "skill budget " + str(len(skill.encode("utf8"))) + "/" + str(len(skill.splitlines())),
     )
+    for required_tok in ("skill_runner.py", "--bootstrap", "--resume-from", "3200", "400"):
+        require(required_tok in skill, "skill missing " + required_tok)
+    for banned_tok in ("set -euo pipefail", "16384", "16,384", "tool_trace.jsonl", "source_chunks.jsonl"):
+        require(banned_tok not in skill, "skill banned " + banned_tok)
+
+    cc_report_src = (root / "scripts/contract_compiler.py").read_text("utf8").split("def report(")[1].split("def build(")[0]
+    require("dump(" not in cc_report_src and "json.dumps(" not in cc_report_src, "dump in report()")
+
     require(
         50 <= len(sub.splitlines()) <= 70
         and re.findall("^## (.*)$", sub, re.M) == ["好任务", "好作品", "好效果"],
@@ -88,7 +116,13 @@ def package(root, strict=False, scratch=None):
         )
         if len(ls) == 2:
             require((root / safe(ls[1])).exists(), "missing URL target")
-    return dict(files=len(files), bytes=size, skill_estimate=estimate(skill))
+    return dict(
+        files=len(files),
+        bytes=size,
+        skill_bytes=len(skill.encode("utf8")),
+        skill_lines=len(skill.splitlines()),
+        skill_estimate=estimate(skill),
+    )
 
 
 def sheet(path):
@@ -96,11 +130,11 @@ def sheet(path):
     with zipfile.ZipFile(buf, "w") as z:
         z.writestr(
             "xl/styles.xml",
-            '<styleSheet><numFmts><numFmt numFmtId="170" formatCode="[Red]0"/></numFmts><cellXfs><xf numFmtId="170"/><xf numFmtId="14"/></cellXfs></styleSheet>',
+            "<styleSheet><numFmts><numFmt numFmtId=\"170\" formatCode=\"[Red]0\"/></numFmts><cellXfs><xf numFmtId=\"170\"/><xf numFmtId=\"14\"/></cellXfs></styleSheet>",
         )
         z.writestr(
             "xl/worksheets/sheet1.xml",
-            '<worksheet><sheetData><row><c><v>42</v></c><c s="1" t="str"><v>123</v></c><c s="1" t="e"><v>Na</v></c><c t="s"><v/></c><c s="1"><v>45000</v></c></row></sheetData></worksheet>',
+            "<worksheet><sheetData><row><c><v>42</v></c><c s=\"1\" t=\"str\"><v>123</v></c><c s=\"1\" t=\"e\"><v>Na</v></c><c t=\"s\"><v/></c><c s=\"1\"><v>45000</v></c></row></sheetData></worksheet>",
         )
     write(path, buf.getvalue())
     require(
@@ -214,11 +248,11 @@ def probes(t):
     private = demo.i / "zprivate"
     private.mkdir()
     write(demo.i / "zbad.ris", "garbage")
-    write(demo.i / "zbom.ndjson", '{"title":"BOM check"}'.encode("utf-16"))
+    write(demo.i / "zbom.ndjson", "{\"title\":\"BOM check\"}".encode("utf-16"))
     db = sqlite3.connect(demo.i / "z.db")
     try:
         db.executescript(
-            "create table docs(id integer primary key autoincrement,title text);insert into docs(title) values ('SQL check');"
+            "create table docs(id integer primary key autoincrement,title text);insert into docs(title) values (" + chr(39) + "SQL check" + chr(39) + ");"
         )
     finally:
         db.close()

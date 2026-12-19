@@ -15,12 +15,12 @@ def main():
         ap.add_argument("--" + key, action="store_true")
     for key in ("source", "record", "search", "regex"):
         ap.add_argument("--" + key)
-    for k, n in [("limit", 20), ("max-chars", 6000), ("offset", 0)]:
+    for k, n in [("limit", 20), ("max-chars", 3200), ("offset", 0)]:
         ap.add_argument("--" + k, type=int, default=n)
     a = ap.parse_args()
     w = a.work
     v = inventory(w)
-    docs = lines(w / "source_chunks.jsonl")
+    docs = load_chunks(w)
     if a.workflows:
         rows = v["workflow_questions"]
     elif a.ref_graph:

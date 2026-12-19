@@ -53,8 +53,8 @@ def main():
         if not code:
             break
     stem = "run_" + digest([cmd, now()])[:12]
-    write(w / (stem + ".stdout"), out)
-    write(w / (stem + ".stderr"), err)
+    write(w / (stem + ".stdout.txt"), out)
+    write(w / (stem + ".stderr.txt"), err)
     trace(
         w,
         "tool_runner",
@@ -66,7 +66,7 @@ def main():
         attempts=attempt + 1,
         return_code=code,
     )
-    print(stem, code, out.decode("utf8", "replace")[:360])
+    print(stem, code, out.decode("utf8", "replace")[:2800])
     sys.exit(code)
 
 

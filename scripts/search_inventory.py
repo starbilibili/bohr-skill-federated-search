@@ -745,16 +745,20 @@ def main():
         "controls outside input",
     )
     case = load(a.case)
-    write(
-        o / "result.json",
-        dict(
-            case_id=case.get("case_id"),
-            status="partial",
-            sources=[],
-            uncertainty=["inventory pending"],
-            change_records=["checkpoint"],
-        ),
-    )
+    if not (o / "result.json").exists():
+        bootstrap_outputs(
+            w,
+            o,
+            dict(
+                case_id=case.get("case_id"),
+                sources=[],
+                uncertainty=["inventory pending"],
+                change_records=["checkpoint"],
+            ),
+            contract(case)[0],
+            current_step="inventory",
+            next_cmd="python3 -B " + chr(34) + "$S/scripts/skill_runner.py" + chr(34) + " plan --work " + chr(34) + "$W" + chr(34) + " --emit-skeleton",
+        )
     c = Collector()
     c.stdlib = a.stdlib_only
     assets = list(scan(i, a.exclude))
@@ -858,7 +862,7 @@ def main():
             c.issue("missing_source", db)
     if not c.records:
         c.issue("no_candidates")
-    write_lines(w / "source_chunks.jsonl", c.blocks)
+    write(w / CHUNKS_FILE, c.blocks)
     inv = dict(
         input=str(i),
         output=str(o),
@@ -873,7 +877,8 @@ def main():
         import_states=c.states,
         databases=sorted(c.dbs),
         issues=c.issues,
-        chunks_sha256=sha(w / "source_chunks.jsonl"),
+        chunks_file=CHUNKS_FILE,
+        chunks_sha256=sha(w / CHUNKS_FILE),
         exclude=a.exclude,
     )
     write(w / "search_inventory.json", inv)
@@ -881,37 +886,26 @@ def main():
         w / "snapshot_manifest.json",
         dict(assets=assets, inventory_sha256=sha(w / "search_inventory.json")),
     )
-    write(
-        w / "search_digest.md",
-        (
-            "# Search inventory\n"
-            + dump(
-                dict(
-                    databases=inv["databases"],
-                    records=len(c.records),
-                    issues=c.issues,
-                    workflow=inv["workflow_questions"],
-                )
-            )
-            + "\n"
-            + "\n".join(
-                f["asset_id"] + " " + f["role"] + " " + f["relpath"] for f in assets
-            )
-        )[:960],
-    )
-    write(
-        o / "result.json",
-        dict(
-            case_id=inv["case_id"],
-            status="partial",
-            sources=assets,
-            uncertainty=c.issues or ["screening pending"],
-            change_records=["snapshot"],
+    db_list = ", ".join(inv["databases"]) or "none"
+    iss_list = ", ".join(sorted({x["code"] for x in c.issues})) or "none"
+    digest_lines = [
+        "# Search inventory",
+        md_bullets(
+            [
+                f"databases: {db_list}",
+                f"records: {len(c.records)}",
+                f"issues: {len(c.issues)} ({iss_list})",
+                "workflows: " + str(len(inv["workflow_questions"])),
+            ]
         ),
-    )
-    trace(w, "search_inventory", assets, inv)
-    print("inventory", len(c.records), "issues", len(c.issues))
-
+        md_table(
+            ["asset_id", "role", "relpath"],
+            [[f["asset_id"], f["role"], f["relpath"]] for f in assets[:20]],
+        ),
+    ]
+    write(w / "search_digest.md", "\n\n".join(x for x in digest_lines if x)[:2400])
+    trace(w, "search_inventory", inv["assets"], inv)
+    print(len(assets), len(c.records), len(c.issues))
 
 if __name__ == "__main__":
     execute(main)
