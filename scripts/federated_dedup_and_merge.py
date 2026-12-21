@@ -58,12 +58,21 @@ def embedded_arxiv(r):
 def normalize_work_keys(r):
     raw = r["raw"]
     authors = []
+    author_tokens = set()
     for a in r["authors"]:
-        parts = norm(a.split(",")[0]).split()
-        if parts:
-            authors.append(
-                parts[0] if len(parts) > 1 and len(parts[-1]) <= 2 else parts[-1]
-            )
+        for tok in norm(a).split():
+            if len(tok) >= 2:
+                author_tokens.add(tok)
+        if "," in a:
+            parts = norm(a.split(",")[0]).split()
+            if parts:
+                authors.append(parts[-1])
+        else:
+            parts = norm(a).split()
+            if parts:
+                authors.append(
+                    parts[0] if len(parts) > 1 and len(parts[-1]) <= 2 else parts[-1]
+                )
     ax = re.search(RULES["arxiv"], r["arxiv_id"].lower()) or embedded_arxiv(r)
     ver = re.search(r"\d+", r["version"])
     keys = dict(
@@ -79,6 +88,7 @@ def normalize_work_keys(r):
         ),
         first_author_surname=next(iter(authors), ""),
         surnames=sorted(set(authors)),
+        author_tokens=sorted(author_tokens),
         published_year_int=r["published_year"] or None,
         openalex_id_norm=r["openalex_id"].rstrip("/").split("/")[-1].upper(),
         scopus_eid_norm=r["scopus_eid"].lower(),
@@ -202,27 +212,25 @@ def dedup_and_arbitrate(records, keys):
             b = keys[j]
             same = a["title_norm"] == b["title_norm"]
             authors = set(a["surnames"]) & set(b["surnames"])
+            if not authors and same:
+                authors = set(a.get("author_tokens", [])) & set(b.get("author_tokens", []))
+            missing_auth = not a["surnames"] or not b["surnames"]
             y, z = a["published_year_int"], b["published_year_int"]
             far = y and z and abs(y - z) > RULES["year_gap"]
             if same and (version_pair(a, b) or version_pair(b, a)):
                 continue  # The shared identifier is already in the exact links.
-            if same and (conflict(a, b) or (not authors and far)):
+            other = set(b["title_norm"].split())
+            title_sim = same or (len(words & other) / len(words | other) >= RULES["jaccard"])
+            if (same and (conflict(a, b) or (not authors and far))) or (not same and title_sim and authors and conflict(a, b)):
                 collision[i].add(j)
                 collision[j].add(i)
-            elif authors and not far and not conflict(a, b):
-                other = set(b["title_norm"].split())
-                if same or len(words & other) / len(words | other) >= RULES["jaccard"]:
-                    fuzzy.append(
-                        (
-                            i,
-                            j,
-                            (
-                                "title+surname+year"
-                                if y and z
-                                else "missing_year_fuzzy_merge"
-                            ),
-                        )
-                    )
+            elif title_sim and not far and not conflict(a, b) and (authors or (same and missing_auth and (y == z or not (y and z)))):
+                tier_key = (
+                    "missing_author_fuzzy_merge"
+                    if not authors
+                    else ("title+surname+year" if y and z else "missing_year_fuzzy_merge")
+                )
+                fuzzy.append((i, j, tier_key))
     for tier, links in (("L1_EXACT_ID", exact), ("L2_BIBLIO_FUZZY", fuzzy)):
         for i, j, key in links:
             u, v = sorted((root(i), root(j)))

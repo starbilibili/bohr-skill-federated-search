@@ -897,7 +897,7 @@ def chunks(text, aid, ext=""):
     for i, line in enumerate(text.splitlines() + [None], 1):
         t = (line or "").strip(" #*\t")
         ref = not fence and re.fullmatch(
-            r"(?:\d+\.?\s+)?(?:References|Bibliography|Works Cited|参考文献)\s*[:：]?",
+            r"(?:\d+(?:\.\d+)*\.?\s+)?(?:References?|Reference List|Cited References?|Literature Cited|Bibliography|Works Cited|参考文献(?:列表)?|引用文献)(?:\s*\([^)]{1,24}\))?\s*[:：]?",
             t,
             re.I,
         )
@@ -1146,6 +1146,309 @@ def ris_entries(text):
         if m[1] != "ER":
             last = m[1]
             rec.setdefault(last, []).append(m[2])
+
+
+def nbib_entries(text):
+    blocks = re.split(r"(?m)^\s*\n(?=\s*(?:PMID|OWN|TI)\s*-)", text.strip())
+    for blk in blocks:
+        if not blk.strip():
+            continue
+        raw = {}
+        last = ""
+        for line in blk.splitlines():
+            m = re.match(r"^([A-Z]{2,4})\s*-\s*(.*)", line)
+            if m:
+                last = m[1].strip()
+                raw.setdefault(last, []).append(m[2].strip())
+            elif last and (line.startswith("      ") or line.startswith("\t")):
+                raw[last][-1] = (raw[last][-1] + " " + line.strip()).strip()
+        if not raw:
+            continue
+        rec = dict(raw)
+        rec["source_db"] = "pubmed"
+        if "PMID" in raw:
+            rec["pmid"] = raw["PMID"][0]
+        if "TI" in raw:
+            rec["title"] = " ".join(raw["TI"])
+        if "AB" in raw:
+            rec["abstract"] = " ".join(raw["AB"])
+        if raw.get("FAU") or raw.get("AU"):
+            rec["authors"] = raw.get("FAU") or raw.get("AU")
+        if raw.get("JT") or raw.get("TA"):
+            rec["journal"] = (raw.get("JT") or raw.get("TA"))[0]
+        if raw.get("DP"):
+            rec["published_date"] = raw["DP"][0]
+        for ik in ("EDAT", "CRDT", "DCOM", "LR"):
+            if raw.get(ik):
+                rec["indexed_date"] = raw[ik][0].split()[0]
+                break
+        if raw.get("PMC"):
+            rec["pmcid"] = raw["PMC"][0]
+        for aid in raw.get("AID", []):
+            if "[doi]" in aid.lower():
+                rec["doi"] = aid.split("[")[0].strip()
+                break
+        if raw.get("VI"):
+            rec["volume"] = raw["VI"][0]
+        if raw.get("IP"):
+            rec["issue"] = raw["IP"][0]
+        if raw.get("PG"):
+            rec["pages"] = raw["PG"][0]
+        if raw.get("PT"):
+            rec["pubTypeList"] = raw["PT"]
+        if raw.get("OT") or raw.get("MH"):
+            rec["keywords"] = (raw.get("OT") or []) + (raw.get("MH") or [])
+        yield rec
+
+
+def _xml_text(elem):
+    return " ".join("".join(elem.itertext()).split()) if elem is not None else ""
+
+
+def _xml_date(elem):
+    if elem is None:
+        return ""
+    y = _xml_text(elem.find("Year")) or _xml_text(elem.find("year"))
+    m = _xml_text(elem.find("Month")) or _xml_text(elem.find("month"))
+    d = _xml_text(elem.find("Day")) or _xml_text(elem.find("day"))
+    if y:
+        months = dict(jan="01", feb="02", mar="03", apr="04", may="05", jun="06",
+                      jul="07", aug="08", sep="09", oct="10", nov="11", dec="12")
+        mm = months.get(m.lower()[:3], m.zfill(2) if m.isdigit() else "")
+        dd = d.zfill(2) if d.isdigit() else ""
+        return "-".join(p for p in (y, mm, dd) if p)
+    return _xml_text(elem.find("MedlineDate")) or _xml_text(elem)
+
+
+def xml_entries(text):
+    root = ET.fromstring(text.lstrip())
+    for e in root.iter():
+        if "}" in e.tag:
+            e.tag = e.tag.split("}", 1)[1]
+    pm_articles = root.findall(".//PubmedArticle") + root.findall(".//PubmedBookArticle")
+    if pm_articles:
+        for art in pm_articles:
+            cit = art.find("MedlineCitation") or art.find("BookDocument") or art
+            a_el = cit.find("Article") or cit
+            rec = {"source_db": "pubmed"}
+            pmid = _xml_text(cit.find("PMID"))
+            if pmid:
+                rec["pmid"] = pmid
+            title = _xml_text(a_el.find("ArticleTitle") or a_el.find("BookTitle"))
+            if title:
+                rec["title"] = title
+            abs_parts = []
+            for ab in a_el.findall(".//AbstractText"):
+                lbl = (ab.get("Label") or "").strip()
+                txt = _xml_text(ab)
+                if txt:
+                    abs_parts.append((lbl + ": " + txt) if lbl else txt)
+            if abs_parts:
+                rec["abstract"] = " ".join(abs_parts)
+            authors = []
+            for au in a_el.findall(".//AuthorList/Author"):
+                ln = _xml_text(au.find("LastName"))
+                fn = _xml_text(au.find("ForeName") or au.find("Initials"))
+                col = _xml_text(au.find("CollectiveName"))
+                if ln and fn:
+                    authors.append(f"{ln}, {fn}")
+                elif ln or col:
+                    authors.append(ln or col)
+            if authors:
+                rec["authors"] = authors
+            j_el = a_el.find("Journal")
+            if j_el is not None:
+                rec["journal"] = _xml_text(j_el.find("Title") or j_el.find("ISOAbbreviation"))
+                ji = j_el.find("JournalIssue")
+                if ji is not None:
+                    rec["volume"] = _xml_text(ji.find("Volume"))
+                    rec["issue"] = _xml_text(ji.find("Issue"))
+                    pd = _xml_date(ji.find("PubDate"))
+                    if pd:
+                        rec["published_date"] = pd
+            if not rec.get("published_date"):
+                pd = _xml_date(a_el.find(".//ArticleDate"))
+                if pd:
+                    rec["published_date"] = pd
+            rec["pages"] = _xml_text(a_el.find(".//Pagination/MedlinePgn"))
+            for id_el in art.findall(".//PubmedData/ArticleIdList/ArticleId") + a_el.findall(".//ELocationID[@EIdType]"):
+                itype = (id_el.get("IdType") or id_el.get("EIdType") or "").lower()
+                ival = _xml_text(id_el)
+                if itype == "doi" and ival and not rec.get("doi"):
+                    rec["doi"] = ival
+                elif itype == "pmc" and ival and not rec.get("pmcid"):
+                    rec["pmcid"] = ival
+            for status_pref in ("entrez", "pubmed", "medline"):
+                h_el = art.find(f".//PubmedData/History/PubMedPubDate[@PubStatus=\"{status_pref}\"]")
+                if h_el is not None:
+                    rec["indexed_date"] = _xml_date(h_el)
+                    break
+            if not rec.get("indexed_date"):
+                idx_d = _xml_date(cit.find("DateCompleted") or cit.find("DateRevised"))
+                if idx_d:
+                    rec["indexed_date"] = idx_d
+            pts = [_xml_text(pt) for pt in a_el.findall(".//PublicationTypeList/PublicationType") if _xml_text(pt)]
+            if pts:
+                rec["pubTypeList"] = pts
+            kws = [_xml_text(kw) for kw in cit.findall(".//KeywordList/Keyword") if _xml_text(kw)]
+            if kws:
+                rec["keywords"] = kws
+            yield rec
+        return
+    # Generic / JATS / Crossref / arXiv Atom XML fallback
+    nodes = []
+    for tag in ("article", "entry", "record", "work", "item"):
+        found = root.findall(".//" + tag)
+        if found:
+            nodes = found
+            break
+    if not nodes and root.tag.lower() in ("article", "entry", "record", "work", "item"):
+        nodes = [root]
+    for node in nodes:
+        rec = {}
+        t = _xml_text(node.find(".//article-title") or node.find(".//title"))
+        if t:
+            rec["title"] = t
+        ab = _xml_text(node.find(".//abstract") or node.find(".//summary"))
+        if ab:
+            rec["abstract"] = ab
+        doi_v = _xml_text(node.find(".//article-id[@pub-id-type=\"doi\"]") or node.find(".//doi"))
+        if doi_v:
+            rec["doi"] = doi_v
+        ax_v = _xml_text(node.find(".//article-id[@pub-id-type=\"arxiv\"]") or node.find(".//arxiv_id"))
+        if ax_v:
+            rec["arxiv_id"] = ax_v
+        id_txt = _xml_text(node.find("id"))
+        if "arxiv.org/" in id_txt.lower():
+            rec["arxiv_id"] = id_txt
+            rec["source_db"] = "arxiv"
+        aus = []
+        for c in node.findall(".//contrib[@contrib-type=\"author\"]/name") + node.findall(".//author"):
+            sn = _xml_text(c.find("surname"))
+            gn = _xml_text(c.find("given-names"))
+            nm = f"{sn}, {gn}" if (sn and gn) else (_xml_text(c.find("name")) or _xml_text(c))
+            if nm:
+                aus.append(nm)
+        if aus:
+            rec["authors"] = aus
+        pd = _xml_text(node.find(".//published") or node.find(".//pub-date/year"))
+        if pd:
+            rec["published_date"] = pd
+        ud = _xml_text(node.find(".//updated"))
+        if ud:
+            rec["indexed_date"] = ud
+        if rec:
+            yield rec
+
+
+def html_entries(text):
+    from html.parser import HTMLParser
+
+    class _HTMLHarvest(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.metas = {}
+            self.scripts = []
+            self.tables = []
+            self._in_script = False
+            self._script_buf = []
+            self._in_table = False
+            self._cur_table = []
+            self._cur_row = []
+            self._in_cell = False
+            self._cell_buf = []
+
+        def handle_starttag(self, tag, attrs):
+            tg = tag.lower()
+            ad = {k.lower(): (v or "") for k, v in attrs}
+            if tg == "meta":
+                k = (ad.get("name") or ad.get("property") or "").strip().lower()
+                v = ad.get("content", "").strip()
+                if k and v:
+                    self.metas.setdefault(k, []).append(v)
+            elif tg == "script" and "ld+json" in ad.get("type", "").lower():
+                self._in_script = True
+                self._script_buf = []
+            elif tg == "table":
+                self._in_table = True
+                self._cur_table = []
+            elif tg == "tr" and self._in_table:
+                self._cur_row = []
+            elif tg in ("td", "th") and self._in_table:
+                self._in_cell = True
+                self._cell_buf = []
+
+        def handle_endtag(self, tag):
+            tg = tag.lower()
+            if tg == "script" and self._in_script:
+                self._in_script = False
+                self.scripts.append("".join(self._script_buf))
+            elif tg in ("td", "th") and self._in_cell:
+                self._in_cell = False
+                self._cur_row.append(" ".join("".join(self._cell_buf).split()))
+            elif tg == "tr" and self._in_table and self._cur_row:
+                self._cur_table.append(self._cur_row)
+            elif tg == "table" and self._in_table:
+                self._in_table = False
+                if self._cur_table:
+                    self.tables.append(self._cur_table)
+
+        def handle_data(self, data):
+            if self._in_script:
+                self._script_buf.append(data)
+            if self._in_cell:
+                self._cell_buf.append(data)
+
+    p = _HTMLHarvest()
+    p.feed(text)
+    out = []
+    for raw_js in p.scripts:
+        try:
+            obj = json.loads(raw_js)
+            items = obj if isinstance(obj, list) else [obj]
+            for it in items:
+                if isinstance(it, dict) and (it.get("headline") or it.get("name") or it.get("title")):
+                    rec = {
+                        "title": it.get("headline") or it.get("name") or it.get("title"),
+                        "authors": it.get("author"),
+                        "published_date": it.get("datePublished"),
+                        "indexed_date": it.get("dateModified"),
+                        "abstract": it.get("description") or it.get("abstract"),
+                    }
+                    ident = str(it.get("identifier") or it.get("sameAs") or it.get("url") or "")
+                    if "10." in ident:
+                        rec["doi"] = ident
+                    if it.get("publisher"):
+                        rec["source_db"] = "publisher"
+                    out.append(rec)
+        except ValueError:
+            pass
+    m = p.metas
+    if any(k.startswith(("citation_", "dc.")) for k in m):
+        rec = {}
+        for dst, keys in (
+            ("title", ("citation_title", "dc.title")),
+            ("doi", ("citation_doi", "dc.identifier")),
+            ("pmid", ("citation_pmid",)),
+            ("arxiv_id", ("citation_arxiv_id",)),
+            ("journal", ("citation_journal_title", "dc.relation.ispartof")),
+            ("published_date", ("citation_publication_date", "citation_date", "dc.date")),
+            ("indexed_date", ("citation_online_date", "dc.date.available")),
+            ("abstract", ("citation_abstract", "dc.description", "description")),
+            ("volume", ("citation_volume",)),
+            ("issue", ("citation_issue",)),
+        ):
+            for k in keys:
+                if m.get(k):
+                    rec[dst] = m[k][0]
+                    break
+        if m.get("citation_author") or m.get("dc.creator"):
+            rec["authors"] = m.get("citation_author") or m.get("dc.creator")
+        if m.get("citation_publisher") or m.get("dc.publisher"):
+            rec["source_db"] = "publisher"
+        if rec:
+            out.append(rec)
+    return out, p.tables
 
 
 def xlsx(path):

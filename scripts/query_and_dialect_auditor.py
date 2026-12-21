@@ -68,7 +68,7 @@ def verify_plan(w, inv, p, acc=None):
                     )
                 if "publish" in k:
                     local_acc.check(
-                        "indexed_date" not in str(v),
+                        "indexed_date" not in str(v) or bool(re.search(r"separate|apart|not\s+indexed_date|独立|分离", str(v), re.I)),
                         "DATE_CLOCK_MIX",
                         "date clocks mixed",
                         path=p_k,

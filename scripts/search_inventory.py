@@ -106,7 +106,7 @@ def record(raw):
                     r"\s+and\s+|;\s*|,\s*(?=[^,]+ [A-Z]{1,3}(?:,|$))", latex(scalar(a))
                 )
             )
-    title = latex(val("title", "dc:title", "ti", "t1", "display_name", "标题", "题名"))
+    title = latex(val("title", "dc:title", "ti", "t1", "display_name", "article_title", "work_title", "paper_title", "publication_title", "document_title", "标题", "题名", "文献标题"))
     abstract = val("abstract", "abstracttext", "description", "ab", "n2", "摘要")
     for key, src in [("title", title), ("abstract", abstract)]:
         if "\n" in src:
@@ -131,39 +131,58 @@ def record(raw):
         journal=val(
             "container_title", "journal", "journaltitle", "jo", "jf", "t2", "期刊"
         ),
-        published_date=date_value(
-            get(
-                "published_date",
-                "firstpublicationdate",
-                "published_print",
-                "published_online",
-                "published",
-                "issued",
-                "publication_date",
-                "prism:coverdate",
-                "da",
-                "y1",
-                "date",
-                "py",
-                "出版日期",
-            )
-        ),
-        indexed_date=date_value(
-            get(
-                "indexed_date",
-                "firstindexdate",
-                "indexed",
-                "created",
-                "deposited",
-                "updated_date",
-                "created_date",
-                "imported_at",
-                "import_date",
-                "date_added",
-                "local_import_time",
-                "indexed_at",
-                "入库日期",
-            )
+        **(lambda idx_v, pub_v, raw_d: {
+            "published_date": pub_v or (raw_d if raw_d and raw_d != idx_v else ""),
+            "indexed_date": idx_v,
+        })(
+            date_value(
+                get(
+                    *dict.fromkeys(
+                        [k.lower().replace("-", "_") for k in RULES.get("clocks", {}).get("indexed_date", [])]
+                        + [
+                            "indexed_date",
+                            "firstindexdate",
+                            "indexed",
+                            "created",
+                            "deposited",
+                            "updated_date",
+                            "created_date",
+                            "imported_at",
+                            "import_date",
+                            "date_added",
+                            "local_import_time",
+                            "indexed_at",
+                            "edat",
+                            "crdt",
+                            "dcom",
+                            "入库日期",
+                        ]
+                    )
+                )
+            ),
+            date_value(
+                get(
+                    *dict.fromkeys(
+                        [k.lower().replace("-", "_") for k in RULES.get("clocks", {}).get("published_date", [])]
+                        + [
+                            "published_date",
+                            "firstpublicationdate",
+                            "published_print",
+                            "published_online",
+                            "published",
+                            "issued",
+                            "publication_date",
+                            "prism:coverdate",
+                            "da",
+                            "y1",
+                            "py",
+                            "dp",
+                            "出版日期",
+                        ]
+                    )
+                )
+            ),
+            date_value(get("date")),
         ),
         year=val("published_year", "year", "pubyear", "py", "publication_year"),
         type=val("type", "ty", "version_state"),
@@ -182,8 +201,8 @@ def table(rows, issues, strict=True):
             issues.append("empty_table")
         return []
     head = [s.strip() for s in rows[0]]
-    if not set(x.lower() for x in head) & set(
-        "title ti doi arxiv_id pmid 标题 题名".split()
+    if not set(x.lower().strip() for x in head) & set(
+        "title ti article_title work_title paper_title publication_title document_title dc:title doi prism:doi arxiv_id pmid pmcid openalex_id scopus_eid eid 标题 题名 文献标题".split()
     ):
         if strict:
             issues.append("schema_drift")
@@ -399,7 +418,17 @@ class Collector:
 
     def add(self, x, db, request=None):
         x = as_dict(x)
-        db = dbname(x.get("source_db") or x.get("database") or db)
+        inferred_db = x.get("source_db") or x.get("database") or x.get("db")
+        if not inferred_db and db == "local_bib_ris":
+            if x.get("eid") or x.get("scopus_eid") or "2-s2.0-" in scalar(x.get("id")):
+                inferred_db = "scopus"
+            elif x.get("arxiv_id") or "arxiv.org/" in scalar(x.get("id")).lower():
+                inferred_db = "arxiv"
+            elif x.get("authorships") or x.get("abstract_inverted_index") or "openalex.org/" in scalar(x.get("id")).lower():
+                inferred_db = "openalex"
+            elif x.get("publisher_export") or x.get("crossmark") or x.get("citation_publisher"):
+                inferred_db = "publisher"
+        db = dbname(inferred_db or db)
         self.dbs.add(db)
         try:
             r = adapt(x, db)
@@ -450,6 +479,13 @@ class Collector:
             db = "arxiv"
         elif "meta" in x and "results" in x and db == "local_bib_ris":
             db = "openalex"
+        elif (
+            ("publisher_export" in x or "crossmark" in x or "publisher_records" in x)
+            and db == "local_bib_ris"
+        ):
+            db = "publisher"
+        elif ("PubmedArticle" in x or "MedlineCitation" in x) and db == "local_bib_ris":
+            db = "pubmed"
         if (
             "abstract_inverted_index" in x
             or "authorships" in x
@@ -722,6 +758,26 @@ class Collector:
                     )
                 )
             )
+        elif ext == ".xml":
+            batch = list(xml_entries(text))
+            for x in batch:
+                self.add(x, x.get("source_db") or db)
+            if not batch and text.strip():
+                self.add({}, db)
+        elif ext == ".nbib":
+            batch = list(nbib_entries(text))
+            for x in batch:
+                self.add(x, x.get("source_db") or ("pubmed" if db == "local_bib_ris" else db))
+            if not batch and text.strip():
+                self.add({}, db)
+        elif ext in (".html", ".htm"):
+            recs, tbls = html_entries(text)
+            for x in recs:
+                self.add(x, x.get("source_db") or db)
+            for rs in tbls:
+                rows(rs, False)
+            if not recs and not tbls:
+                self.blocks.extend(chunks(re.sub(r"<[^>]+>", " ", text), self.aid, ".txt"))
         elif ext in (".md", ".txt", ".pdf"):
             for rs in md_tables(text):
                 rows(rs, False)

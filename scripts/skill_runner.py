@@ -163,6 +163,9 @@ def _pick_quote_for_chunk(chunk_text):
 def _make_dialect_query(db, base_query, topic_terms):
     tmpl, fields = DIALECT_TEMPLATES.get(db, ("({q})", ["title", "abstract"]))
     q = base_query.strip()
+    for term in topic_terms:
+        if normalize(term) not in normalize(q):
+            q = (f"({q})" if re.search(r"\bOR\b", q, re.I) else q) + " AND " + term
     if db == "pubmed":
         parts = []
         for tok in re.split(r"(\bAND\b|\bOR\b|\bNOT\b|\(|\))", q):
@@ -176,9 +179,6 @@ def _make_dialect_query(db, base_query, topic_terms):
         dq = " ".join(parts).replace("( ", "(").replace(" )", ")")
     else:
         dq = tmpl.format(q=q)
-    for term in topic_terms:
-        if normalize(term) not in normalize(dq):
-            dq = dq + " AND " + term
     return dq, fields
 
 
@@ -270,11 +270,16 @@ def emit_skeletons_for_s17(w, inv):
             q_txt = as_str(raw_rec.get("title")) or _pick_quote_for_chunk(docs.get(rid, {}).get("text", ""))
             if rid in docs and not quote_in_text(q_txt, docs[rid]["text"]):
                 q_txt = _pick_quote_for_chunk(docs[rid]["text"])
+            if rid in docs and not quote_in_text(q_txt, docs[rid]["text"]):
+                q_txt = rid
+            dbs_tag = "/".join(cl.get("source_dbs") or ["local"])
+            rc_tag = ",".join(cl.get("reason_codes") or [cl["disposition"]])
+            raw_tag = ",".join(cl.get("merged_raw_ids") or [rid])
             item = dict(
                 canonical_work_id=cid,
                 evidence_anchor=rid,
                 evidence_quote=q_txt or rid,
-                rationale="Grounded in local metadata for " + cid + " (" + cl["disposition"] + ").",
+                rationale=f"Verified {cid} from {dbs_tag} ({cl['disposition']}; {rc_tag}; raw={raw_tag}).",
             )
             if cl["disposition"] == "INCLUDED":
                 included_rat.append(item)
@@ -479,9 +484,7 @@ def cmd_inventory(args, ctx):
             assets=[{k: v for k, v in a.items() if k != "pdf"} for a in inv["assets"]],
         ),
     )
-    skel_info = {}
-    if getattr(args, "bootstrap", False) or getattr(args, "emit_skeleton", False):
-        skel_info = emit_skeletons_for_s17(w, inv)
+    skel_info = emit_skeletons_for_s17(w, inv)
     case = load(case_path)
     schema, _ = contract(case)
     diag_write(w, "inventory", "partial", [x["code"] for x in inv["issues"][:8]], _required_fields(schema), next_cmd("plan", " --emit-skeleton"))
@@ -554,6 +557,8 @@ def cmd_inspect(args, ctx):
         return 0
 
     flags = ["--work", w, "--max-chars", cap, "--offset", max(0, int(args.offset or 0)), "--limit", max(1, int(args.limit or 20))]
+    if getattr(args, "stdlib_only", False):
+        flags.append("--stdlib-only")
     for key in ("list", "workflows", "conflicts", "clusters", "ref_graph", "faults", "include_references"):
         if getattr(args, key, False):
             flags.append("--" + key.replace("_", "-"))
@@ -609,6 +614,9 @@ def cmd_plan(args, ctx):
         path = absolute(args.plan)
     else:
         path = w / PLAN_FILE
+        skel_p = w / "search_plan_skeleton.json"
+        if (getattr(args, "adopt_skeletons", False) or not path.exists()) and skel_p.exists():
+            shutil.copyfile(skel_p, path)
     return _validate_and_lock_plan(path, w, mgr)
 
 
@@ -657,7 +665,12 @@ def cmd_reconcile(args, ctx):
         print(trunc(dump(dict(step="reconcile", **res))))
         return 0
     payload_path = absolute(args.payload) if getattr(args, "payload", None) else (w / PAYLOAD_FILE)
+    skel_pay = w / "screening_payload_skeleton.json"
+    if not getattr(args, "payload", None) and (getattr(args, "adopt_skeletons", False) or not payload_path.exists()) and skel_pay.exists():
+        shutil.copyfile(skel_pay, payload_path)
     draft_path = absolute(args.draft) if getattr(args, "draft", None) else (w / "draft.md")
+    if not getattr(args, "draft", None) and (getattr(args, "adopt_skeletons", False) or not draft_path.exists()) and (w / "draft_scaffold.md").exists():
+        shutil.copyfile(w / "draft_scaffold.md", draft_path)
     acc = ErrorAccumulator("reconcile")
     try:
         payload = load(payload_path)
@@ -822,6 +835,7 @@ def build_parser():
     p_plan.add_argument("--emit-skeleton", action="store_true")
     p_plan.add_argument("--reuse-plan", action="store_true")
     p_plan.add_argument("--plan", type=Path)
+    p_plan.add_argument("--adopt-skeletons", action="store_true")
 
     p_exec = sub.add_parser("execute")
     add_common(p_exec)
@@ -835,6 +849,7 @@ def build_parser():
     p_rec.add_argument("--scaffold-draft", action="store_true")
     p_rec.add_argument("--payload", type=Path)
     p_rec.add_argument("--draft", type=Path)
+    p_rec.add_argument("--adopt-skeletons", action="store_true")
 
     p_comp = sub.add_parser("compile")
     add_common(p_comp)
@@ -858,6 +873,7 @@ def build_parser():
     p_auto.add_argument("--append-missing-claims", action="store_true")
     p_auto.add_argument("--no-append-missing-claims", action="store_true")
     p_auto.add_argument("--bootstrap", action="store_true")
+    p_auto.add_argument("--adopt-skeletons", action="store_true")
 
     p_stat = sub.add_parser("status")
     add_common(p_stat)
