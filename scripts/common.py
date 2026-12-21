@@ -1205,6 +1205,16 @@ def _xml_text(elem):
     return " ".join("".join(elem.itertext()).split()) if elem is not None else ""
 
 
+def _xml_first(parent, *paths):
+    if parent is None:
+        return None
+    for path in paths:
+        el = parent.find(path)
+        if el is not None:
+            return el
+    return None
+
+
 def _xml_date(elem):
     if elem is None:
         return ""
@@ -1228,13 +1238,13 @@ def xml_entries(text):
     pm_articles = root.findall(".//PubmedArticle") + root.findall(".//PubmedBookArticle")
     if pm_articles:
         for art in pm_articles:
-            cit = art.find("MedlineCitation") or art.find("BookDocument") or art
-            a_el = cit.find("Article") or cit
+            cit = _xml_first(art, "MedlineCitation", "BookDocument") if _xml_first(art, "MedlineCitation", "BookDocument") is not None else art
+            a_el = _xml_first(cit, "Article") if _xml_first(cit, "Article") is not None else cit
             rec = {"source_db": "pubmed"}
             pmid = _xml_text(cit.find("PMID"))
             if pmid:
                 rec["pmid"] = pmid
-            title = _xml_text(a_el.find("ArticleTitle") or a_el.find("BookTitle"))
+            title = _xml_text(_xml_first(a_el, "ArticleTitle", "BookTitle"))
             if title:
                 rec["title"] = title
             abs_parts = []
@@ -1248,7 +1258,7 @@ def xml_entries(text):
             authors = []
             for au in a_el.findall(".//AuthorList/Author"):
                 ln = _xml_text(au.find("LastName"))
-                fn = _xml_text(au.find("ForeName") or au.find("Initials"))
+                fn = _xml_text(_xml_first(au, "ForeName", "Initials"))
                 col = _xml_text(au.find("CollectiveName"))
                 if ln and fn:
                     authors.append(f"{ln}, {fn}")
@@ -1258,7 +1268,7 @@ def xml_entries(text):
                 rec["authors"] = authors
             j_el = a_el.find("Journal")
             if j_el is not None:
-                rec["journal"] = _xml_text(j_el.find("Title") or j_el.find("ISOAbbreviation"))
+                rec["journal"] = _xml_text(_xml_first(j_el, "Title", "ISOAbbreviation"))
                 ji = j_el.find("JournalIssue")
                 if ji is not None:
                     rec["volume"] = _xml_text(ji.find("Volume"))
@@ -1284,7 +1294,7 @@ def xml_entries(text):
                     rec["indexed_date"] = _xml_date(h_el)
                     break
             if not rec.get("indexed_date"):
-                idx_d = _xml_date(cit.find("DateCompleted") or cit.find("DateRevised"))
+                idx_d = _xml_date(_xml_first(cit, "DateCompleted", "DateRevised"))
                 if idx_d:
                     rec["indexed_date"] = idx_d
             pts = [_xml_text(pt) for pt in a_el.findall(".//PublicationTypeList/PublicationType") if _xml_text(pt)]
@@ -1306,16 +1316,16 @@ def xml_entries(text):
         nodes = [root]
     for node in nodes:
         rec = {}
-        t = _xml_text(node.find(".//article-title") or node.find(".//title"))
+        t = _xml_text(_xml_first(node, ".//article-title", ".//title"))
         if t:
             rec["title"] = t
-        ab = _xml_text(node.find(".//abstract") or node.find(".//summary"))
+        ab = _xml_text(_xml_first(node, ".//abstract", ".//summary"))
         if ab:
             rec["abstract"] = ab
-        doi_v = _xml_text(node.find(".//article-id[@pub-id-type=\"doi\"]") or node.find(".//doi"))
+        doi_v = _xml_text(_xml_first(node, ".//article-id[@pub-id-type=\"doi\"]", ".//doi"))
         if doi_v:
             rec["doi"] = doi_v
-        ax_v = _xml_text(node.find(".//article-id[@pub-id-type=\"arxiv\"]") or node.find(".//arxiv_id"))
+        ax_v = _xml_text(_xml_first(node, ".//article-id[@pub-id-type=\"arxiv\"]", ".//arxiv_id"))
         if ax_v:
             rec["arxiv_id"] = ax_v
         id_txt = _xml_text(node.find("id"))
@@ -1331,7 +1341,7 @@ def xml_entries(text):
                 aus.append(nm)
         if aus:
             rec["authors"] = aus
-        pd = _xml_text(node.find(".//published") or node.find(".//pub-date/year"))
+        pd = _xml_text(_xml_first(node, ".//published", ".//pub-date/year"))
         if pd:
             rec["published_date"] = pd
         ud = _xml_text(node.find(".//updated"))
@@ -1444,8 +1454,9 @@ def html_entries(text):
                     break
         if m.get("citation_author") or m.get("dc.creator"):
             rec["authors"] = m.get("citation_author") or m.get("dc.creator")
-        if m.get("citation_publisher") or m.get("dc.publisher"):
-            rec["source_db"] = "publisher"
+        if m.get("citation_publisher") or m.get("dc.publisher") or m.get("citation_journal_title") or m.get("citation_doi"):
+            if not rec.get("arxiv_id") and not rec.get("pmid"):
+                rec["source_db"] = "publisher"
         if rec:
             out.append(rec)
     return out, p.tables
